@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Planning Équipage</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:Segoe UI,sans-serif;
+    background:#eef2f7;
+}
+
+h1{
+    text-align:center;
+    color:#1e293b;
+    margin-bottom:25px;
+}
+
+.stats{
+    display:flex;
+    gap:20px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin-bottom:25px;
+}
+
+.card{
+    background:white;
+    padding:15px 25px;
+    border-radius:15px;
+    box-shadow:0 2px 10px rgba(0,0,0,.1);
+    text-align:center;
+}
+
+.value{
+    font-size:28px;
+    font-weight:bold;
+    color:#2563eb;
+}
+
+.calendar-container{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:12px;
+}
+
+.weekday{
+    text-align:center;
+    font-weight:bold;
+    color:#475569;
+    padding:10px;
+}
+
+.calendar{
+    display:contents;
+}
+
+.day{
+    background:white;
+    border-radius:15px;
+    padding:10px;
+    min-height:220px;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+
+.number{
+    font-size:18px;
+    font-weight:bold;
+    margin-bottom:8px;
+    color:#111827;
+}
+
+.checkin{
+    background:#dbeafe;
+    border-radius:8px;
+    padding:6px;
+    margin-bottom:5px;
+    font-size:13px;
+}
+
+.flight{
+    background:#2563eb;
+    color:white;
+    border-radius:8px;
+    padding:6px;
+    margin-bottom:5px;
+    font-size:12px;
+}
+
+.hotel{
+    background:#f59e0b;
+    color:white;
+    border-radius:8px;
+    padding:6px;
+    margin-top:5px;
+    font-size:12px;
+}
+
+.off{
+    background:#95a5a6;
+    color:white;
+    border-radius:8px;
+    padding:8px;
+    text-align:center;
+}
+
+.empty{
+    min-height:220px;
+    background:transparent;
+    box-shadow:none;
+}
+
+@media(max-width:1000px){
+
+    .calendar-container{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>✈ Planning Décembre 2026</h1>
+
+<div class="stats">
+
+    <div class="card">
+        <div id="nbVols" class="value">0</div>
+        <div>Secteurs</div>
+    </div>
+
+    <div class="card">
+        <div id="nbRepos" class="value">0</div>
+        <div>Repos</div>
+    </div>
+
+    <div class="card">
+        <div id="nbNuits" class="value">0</div>
+        <div>Découchés</div>
+    </div>
+
+    <div class="card">
+        <div id="heuresVol" class="value">0h00</div>
+        <div>Temps de vol</div>
+    </div>
+
+</div>
+
+<div class="calendar-container">
+
+    <div class="weekday">Lun</div>
+    <div class="weekday">Mar</div>
+    <div class="weekday">Mer</div>
+    <div class="weekday">Jeu</div>
+    <div class="weekday">Ven</div>
+    <div class="weekday">Sam</div>
+    <div class="weekday">Dim</div>
+
+    <div class="calendar" id="calendar"></div>
+
+</div>
+
+<script>
+
+// ======================
+// DONNÉES PLANNING
+// ======================
+
+const planning = [
+
+{jour:1,checkin:"05:20",vols:[
+{depart:"CDG",arrivee:"LIS",hd:"06:30",ha:"08:15"}
+]},
+
+{jour:2,checkin:"15:10",vols:[
+{depart:"LIS",arrivee:"CDG",hd:"16:30",ha:"20:00"}
+]},
+
+{jour:3,repos:true},
+
+{jour:4,checkin:"06:00",vols:[
+{depart:"CDG",arrivee:"MAD",hd:"07:15",ha:"09:30"},
+{depart:"MAD",arrivee:"CDG",hd:"11:15",ha:"13:30"}
+]},
+
+{jour:5,repos:true},
+{jour:6,repos:true},
+
+{jour:7,checkin:"04:50",vols:[
+{depart:"CDG",arrivee:"FCO",hd:"06:00",ha:"08:05"}
+],hotel:"Rome Centre"},
+
+{jour:8,checkin:"14:30",vols:[
+{depart:"FCO",arrivee:"CDG",hd:"16:00",ha:"18:10"}
+]},
+
+{jour:9,repos:true},
+
+{jour:10,checkin:"05:15",vols:[
+{depart:"CDG",arrivee:"NCE",hd:"06:30",ha:"08:00"},
+{depart:"NCE",arrivee:"CDG",hd:"10:00",ha:"11:35"}
+]},
+
+{jour:11,checkin:"08:20",vols:[
+{depart:"CDG",arrivee:"BCN",hd:"09:40",ha:"11:25"}
+],hotel:"Barcelona Airport"},
+
+{jour:12,checkin:"18:00",vols:[
+{depart:"BCN",arrivee:"CDG",hd:"19:30",ha:"21:15"}
+]},
+
+{jour:13,repos:true},
+{jour:14,repos:true},
+
+{jour:15,checkin:"07:00",vols:[
+{depart:"CDG",arrivee:"AMS",hd:"08:15",ha:"09:40"},
+{depart:"AMS",arrivee:"CDG",hd:"12:30",ha:"13:55"}
+]},
+
+{jour:16,checkin:"05:45",vols:[
+{depart:"CDG",arrivee:"LON",hd:"07:00",ha:"07:30"},
+{depart:"LON",arrivee:"CDG",hd:"10:00",ha:"12:25"}
+]},
+
+{jour:17,repos:true},
+
+{jour:18,checkin:"05:10",vols:[
+{depart:"CDG",arrivee:"ATH",hd:"06:30",ha:"10:45"}
+],hotel:"Athens Downtown"},
+
+{jour:19,repos:true},
+
+{jour:20,checkin:"13:00",vols:[
+{depart:"ATH",arrivee:"CDG",hd:"14:30",ha:"17:00"}
+]},
+
+{jour:21,repos:true},
+
+{jour:22,checkin:"06:20",vols:[
+{depart:"CDG",arrivee:"MRS",hd:"07:35",ha:"08:55"},
+{depart:"MRS",arrivee:"CDG",hd:"10:50",ha:"12:20"}
+]},
+
+{jour:23,repos:true},
+
+{jour:24,checkin:"07:30",vols:[
+{depart:"CDG",arrivee:"TLS",hd:"08:45",ha:"10:05"},
+{depart:"TLS",arrivee:"CDG",hd:"12:15",ha:"13:35"}
+]},
+
+{jour:25,repos:true},
+{jour:26,repos:true},
+
+{jour:27,checkin:"05:00",vols:[
+{depart:"CDG",arrivee:"OPO",hd:"06:15",ha:"08:00"}
+],hotel:"Porto Centro"},
+
+{jour:28,checkin:"17:00",vols:[
+{depart:"OPO",arrivee:"CDG",hd:"18:30",ha:"22:00"}
+]},
+
+{jour:29,repos:true},
+
+{jour:30,checkin:"07:15",vols:[
+{depart:"CDG",arrivee:"GVA",hd:"08:30",ha:"09:35"},
+{depart:"GVA",arrivee:"CDG",hd:"12:00",ha:"13:05"}
+]},
+
+{jour:31,repos:true}
+
+];
+
+// ======================
+// PARAMÈTRES CALENDRIER
+// ======================
+
+const annee = 2026;
+const mois = 12;
+
+// ======================
+// CALCUL TEMPS VOL
+// ======================
+
+function dureeVol(debut,fin){
+
+    const [h1,m1]=debut.split(":").map(Number);
+    const [h2,m2]=fin.split(":").map(Number);
+
+    return (h2*60+m2)-(h1*60+m1);
+}
+
+const calendar =
+document.getElementById("calendar");
+
+let nbVols=0;
+let nbRepos=0;
+let nbNuits=0;
+let minutesVol=0;
+
+// Décalage du premier jour
+
+const premierJour =
+new Date(annee,mois-1,1);
+
+let offset =
+premierJour.getDay();
+
+offset =
+offset === 0 ? 6 : offset - 1;
+
+// Cases vides
+
+for(let i=0;i<offset;i++){
+
+    const vide =
+    document.createElement("div");
+
+    vide.className =
+    "day empty";
+
+    calendar.appendChild(vide);
+}
+
+// Nombre de jours du mois
+
+const nbJours =
+new Date(
+annee,
+mois,
+0
+).getDate();
+
+// Calendrier
+
+for(let i=1;i<=nbJours;i++){
+
+    const jour =
+    document.createElement("div");
+
+    jour.className =
+    "day";
+
+    let html =
+    `<div class="number">${i}</div>`;
+
+    const data =
+    planning.find(
+    p => p.jour === i
+    );
+
+    if(data){
+
+        if(data.repos){
+
+            nbRepos++;
+
+            html += `
+            <div class="off">
+            🏠 REPOS
+            </div>`;
+        }
+
+        else{
+
+            html += `
+            <div class="checkin">
+            🛂 ${data.checkin}
+            </div>`;
+
+            data.vols.forEach(vol=>{
+
+                nbVols++;
+
+                minutesVol +=
+                dureeVol(
+                vol.hd,
+                vol.ha
+                );
+
+                html += `
+                <div class="flight">
+                ✈ ${vol.depart} → ${vol.arrivee}<br>
+                ${vol.hd} - ${vol.ha}
+                </div>`;
+            });
+
+            if(data.hotel){
+
+                nbNuits++;
+
+                html += `
+                <div class="hotel">
+                🏨 ${data.hotel}<br>
+                🌙 Découché
+                </div>`;
+            }
+        }
+    }
+
+    jour.innerHTML = html;
+
+    calendar.appendChild(jour);
+}
+
+// ======================
+// STATS
+// ======================
+
+document.getElementById("nbVols").innerText =
+nbVols;
+
+document.getElementById("nbRepos").innerText =
+nbRepos;
+
+document.getElementById("nbNuits").innerText =
+nbNuits;
+
+const heures =
+Math.floor(minutesVol/60);
+
+const minutes =
+minutesVol%60;
+
+document.getElementById("heuresVol").innerText =
+`${heures}h${String(minutes).padStart(2,'0')}`;
+
+</script>
+
+</body>
+</html>
